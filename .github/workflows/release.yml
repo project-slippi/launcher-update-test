@@ -1,7 +1,7 @@
 name: Upload Specific Artifacts to Release
 
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
       commit_ref:
         description: 'the commit to pull the builds from'
