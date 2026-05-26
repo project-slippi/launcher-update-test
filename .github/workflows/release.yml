@@ -1,0 +1,56 @@
+name: Upload Specific Artifacts to Release
+
+on:
+  workflow_call:
+    inputs:
+      commit_ref:
+        description: 'the commit to pull the builds from'
+        required: true
+        type: string
+      release_ref:
+        description: 'the ref to push the builds to'
+        required: true
+        type: string
+
+
+jobs:
+  # wait-for-builds:
+  #   name: Wait for all builds to complete
+  #   runs-on: ubuntu-latest
+  #   strategy:
+  #     matrix:
+  #       os: [ubuntu-latest, windows-latest, macOS-latest]
+  #   steps:
+  #     - name: Wait for build job - ${{ matrix.os }}
+  #       uses: lewagon/wait-on-check-action@v1.3.4
+  #       with:
+  #         ref: ${{ inputs.commit_ref }}
+  #         check-name: 'Test on node 20.x and ${{ matrix.os }}'
+  #         repo-token: ${{ secrets.GITHUB_TOKEN }}
+  #         wait-interval: 10
+  #         allowed-conclusions: success
+
+  package:
+    name: Release Launcher
+    runs-on: ubuntu-latest
+    # needs: wait-for-builds
+    steps:
+      - name: Download latest artifacts
+        uses: dawidd6/action-download-artifact@v11
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          workflow: build.yml
+          commit: ${{ inputs.commit_ref }}
+          repo: "project-slippi/slippi-launcher"
+      - name: Flatten Directory structure
+        run: |
+          find ./ -mindepth 2 -type f -not -name "builder-debug*" -exec mv -t ./ -i '{}' +
+          find . -type d -empty -delete
+      - name: Upload binaries to release
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: ./*
+          tag: ${{ inputs.release_ref }}
+          overwrite: true
+          file_glob: true
